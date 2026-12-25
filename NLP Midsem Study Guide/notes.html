@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Module notes · NLP Midsem</title><link href="assets/style.css" rel="stylesheet"/></head>
+<body><a class="skip" href="#content">Skip to content</a>
+<header class="top"><div class="top-inner"><a class="brand" href="index.html">NLP Midsem</a><nav aria-label="Study guide" class="nav"><a href="index.html">Overview</a><a aria-current="page" href="notes.html">Module notes</a><a href="solutions.html">Worked questions</a><a href="cheatsheet.html">Cheat sheet</a></nav></div></header>
+<div class="layout"><aside class="side"><nav aria-label="On this page"><strong>On this page</strong><a href="#m1">1 · Language understanding and generation</a><a href="#m2">2 · Vector semantics and embeddings</a><a href="#m3">3 · N-gram language models</a><a href="#m4">4 · Neural networks and neural language models</a><a href="#m5">5 · LLMs and prompt engineering</a><a href="#m6">6 · POS tagging and HMMs</a><a href="#m7">7 · Forward, Viterbi, MEMMs and neural tagging</a></nav></aside>
+<main id="content"><header class="hero"><p class="meta">AIMLCZG530 · Modules 1–7</p><h1>Module notes</h1><p>Build from language analysis and word vectors to sequence models and POS tagging.</p></header>
+<section class="reading" id="m1"><h2>1 · Language understanding and generation</h2>
+<p>A language system can <strong>assign a label</strong> (spam detection), <strong>identify labelled spans</strong> (named-entity recognition), <strong>predict the next token</strong> (typing suggestions), or <strong>produce text</strong> (translation or summarisation). In an exam answer, name what goes in and what comes out.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">Level</th>
+<th scope="col">What it asks</th>
+<th scope="col">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Phonology</td>
+<td>Which sound patterns matter?</td>
+<td>Speech recognition distinguishes similar sounds.</td>
+</tr>
+<tr>
+<td>Morphology</td>
+<td>How is the word built?</td>
+<td><em>unhelpful</em> contains <em>un-</em> + <em>help</em> + <em>-ful</em>.</td>
+</tr>
+<tr>
+<td>Lexical</td>
+<td>What sense or word class can this word have?</td>
+<td><em>bats</em> can mean animals or sports equipment.</td>
+</tr>
+<tr>
+<td>Syntax</td>
+<td>How are the words grouped?</td>
+<td>In “I saw her with binoculars”, who had binoculars?</td>
+</tr>
+<tr>
+<td>Semantics</td>
+<td>What does the phrase or sentence mean?</td>
+<td>“river bank” selects the river-edge sense.</td>
+</tr>
+<tr>
+<td>Discourse</td>
+<td>How do sentences connect?</td>
+<td>“Maya called Riya. She was worried.” Who is <em>she</em>?</td>
+</tr>
+<tr>
+<td>Pragmatics</td>
+<td>What does the speaker intend in context?</td>
+<td>“Can you open the window?” is usually a request.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Preprocessing depends on the task.</strong> Tokenise to define the units. Normalise case or punctuation if the task allows it. Remove stop words only when their information is dispensable. Keep <em>not</em> for sentiment and consider preserving capitalisation for NER. Stemming applies rules and can produce fragments (<em>studies → studi</em>). Lemmatization finds a dictionary form using morphology or POS (<em>ate → eat</em>, <em>better → good</em> in the appropriate sense).</p>
+<p>Choose the positive class before counting errors. A false positive is a negative item predicted as positive. A false negative is a positive item the model missed. Precision divides by predicted positives, while recall divides by actual positives.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow><mo>=</mo><mfrac><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">P</mi></mrow><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">P</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">P</mi></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{Precision}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi></mrow><mo>=</mo><mfrac><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">P</mi></mrow><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">P</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">N</mi></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{Recall}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi></mrow></mrow><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">F_1=\frac{2\,\mathrm{Precision}\,\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">y</mi></mrow><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">P</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">N</mi></mrow></mrow><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">P</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">N</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">P</mi></mrow><mo>+</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">N</mi></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{Accuracy}=\frac{\mathrm{TP}+\mathrm{TN}}{\mathrm{TP}+\mathrm{TN}+\mathrm{FP}+\mathrm{FN}}</annotation></semantics></math></div>
+<p>For a search that retrieves 20 documents, of which 15 are relevant, suppose there are 25 relevant documents in the collection. Both metrics use the same numerator, and each answers a different question.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi></mrow><mo>=</mo><mfrac><mn>15</mn><mn>20</mn></mfrac><mo>=</mo><mn>0.75</mn><mspace width="2.0em"></mspace><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">l</mi></mrow><mo>=</mo><mfrac><mn>15</mn><mn>25</mn></mfrac><mo>=</mo><mn>0.60</mn></mrow><annotation encoding="application/x-tex">\mathrm{Precision}=\frac{15}{20}=0.75\qquad\mathrm{Recall}=\frac{15}{25}=0.60</annotation></semantics></math></div><p><a href="solutions.html#E1">Practise preprocessing</a> · <a href="solutions.html#K2">Practise evaluation</a></p>
+<h3 class="instructor-note">Ambiguity and preprocessing in context</h3><p>The same sentence can be ambiguous at multiple levels. Separate the word sense, phrase attachment and pronoun reference. In preprocessing, keep any tokens you need for the downstream task. For example, deleting “not” removes important sentiment evidence.</p><p><a href="solutions.html#T1">Try the related instructor exercise →</a></p></section><section class="reading" id="m2"><h2>2 · Vector semantics and embeddings</h2><h3 id="lexical-semantics">Lexical semantics</h3>
+<p><strong>Lexical semantics</strong> studies what words mean and how their meanings relate. A <strong>lemma</strong> is a dictionary form, such as <em>run</em> for <em>ran</em> and <em>running</em>. A <strong>sense</strong> is one meaning of a word. For example, <em>mouse</em> can refer to a rodent or to a computer device. A lemma with multiple related senses is <strong>polysemous</strong>.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">Relation</th>
+<th scope="col">What to look for</th>
+<th scope="col">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Synonymy</strong></td>
+<td>Two senses can be substituted in a particular context while preserving the meaning.</td>
+<td>“She sat on the <strong>couch</strong>” and “She sat on the <strong>sofa</strong>” usually mean the same thing. Substitution depends on context. “My <strong>big</strong> sister” can mean an older sister, while “my <strong>large</strong> sister” suggests physical size.</td>
+</tr>
+<tr>
+<td><strong>Similarity</strong></td>
+<td>Two words share features of meaning.</td>
+<td>Cat is not a synonym of dog, but cats and dogs are certainly similar words: both are domesticated mammals. A <strong>car</strong> and a <strong>bicycle</strong> are both forms of transport. A <strong>cow</strong> and a <strong>horse</strong> are both large domesticated mammals. Each pair still names different things.</td>
+</tr>
+<tr>
+<td><strong>Relatedness</strong></td>
+<td>The words are associated through a topic, activity, or situation.</td>
+<td><strong>Coffee</strong> and <strong>cup</strong> belong to the same situation. <strong>Coffee</strong> and <strong>tea</strong> are also similar because both are beverages.</td>
+</tr>
+<tr>
+<td><strong>Antonymy</strong></td>
+<td>Two senses oppose each other along a shared dimension, or describe opposite directions of change.</td>
+<td><strong>Hot</strong> and <strong>cold</strong> are opposite ends of a temperature scale. <strong>Rise</strong> and <strong>fall</strong> describe movement in opposite directions. Antonyms often share contexts, such as “hot water” and “cold water”.</td>
+</tr>
+<tr>
+<td><strong>Connotation</strong></td>
+<td>A word carries emotional or evaluative associations in addition to its literal sense.</td>
+<td><strong>Slender</strong> and <strong>scrawny</strong> both suggest thinness, but <em>slender</em> can sound favourable and <em>scrawny</em> unfavourable.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The slides describe connotation along three dimensions: <strong>valence</strong> (how pleasant it feels), <strong>arousal</strong> (how intense or activating it feels), and <strong>dominance</strong> (the sense of control or power it conveys). For example, <em>calm</em> and <em>excited</em> can both feel positive, while <em>excited</em> usually has higher arousal.</p>
+<h3 id="vector-semantics-and-word-embeddings">Vector semantics and word embeddings</h3>
+<p><strong>Vector semantics</strong> uses patterns of word usage to model meaning. Its starting point is the <strong>distributional hypothesis</strong>: words that occur in similar contexts tend to share aspects of meaning. If an unfamiliar word appears with <em>leaves</em>, <em>sautéed with garlic</em>, and <em>served over rice</em>, its contexts suggest a leafy vegetable, much like <em>spinach</em> or <em>chard</em>.</p>
+<p>A <strong>word embedding</strong> represents a word as a vector, or a point in a space with many dimensions. Nearby vectors often represent words that share usage patterns. For example, a sentiment model that learned from <em>terrible</em> may generalise to <em>awful</em> if their embeddings are close. Closeness can also reflect shared usage among antonyms, so it helps to interpret what the vectors were trained to capture.</p>
+<h3 id="comparing-embedding-types">Comparing embedding types</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%"/>
+<col style="width: 25%"/>
+<col style="width: 25%"/>
+<col style="width: 25%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">Representation</th>
+<th scope="col">How it is built</th>
+<th scope="col">What the vector looks like</th>
+<th scope="col">Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Count or frequency based</strong></td>
+<td>Count how often a word occurs in each document or beside each context word. Weight the counts if needed.</td>
+<td>Usually long and sparse. The dimensions correspond to specific documents, words, or contexts.</td>
+<td>Count vectors, term–context co-occurrence, TF-IDF document vectors.</td>
+</tr>
+<tr>
+<td><strong>Prediction based</strong></td>
+<td>Train on a prediction task derived from text. Use the learned weights as embeddings.</td>
+<td>Typically short and dense. The dimensions are learned from data.</td>
+<td>Word2Vec skip-gram and CBOW.</td>
+</tr>
+<tr>
+<td><strong>Learned from global co-occurrence</strong></td>
+<td>Fit dense vectors to corpus-wide word–context statistics.</td>
+<td>Short and dense. The training signal comes from aggregate co-occurrence counts.</td>
+<td>GloVe.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Static and contextual</strong> describe whether the vector changes with the sentence. Word2Vec and GloVe typically use one static vector per word type, so <em>bank</em> starts with the same representation in <em>river bank</em> and <em>bank loan</em>. Contextual models such as BERT or ELMo produce a representation for each occurrence using the surrounding words.</p>
+<h3 id="dot-product-cosine-similarity-and-tf-idf">Dot product, cosine similarity, and TF-IDF</h3>
+<p>A <strong>dot product</strong> multiplies matching coordinates and adds the products. For vectors with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math> coordinates, a vector’s length is the square root of the sum of its squared coordinates.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">𝒂</mi><mo>⋅</mo><mi mathvariant="bold-italic">𝒃</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover><msub><mi>a</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf a \cdot \mathbf b = \sum_{i=1}^{d} a_i b_i</annotation></semantics></math></div>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo form="prefix" stretchy="true">‖</mo><mi mathvariant="bold-italic">𝒂</mi><mo form="postfix" stretchy="true">‖</mo></mrow><mo>=</mo><msqrt><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>d</mi></munderover><msubsup><mi>a</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">\lVert \mathbf a \rVert = \sqrt{\sum_{i=1}^{d} a_i^2}</annotation></semantics></math></div>
+<p><strong>Problem with the raw dot product.</strong> In a count-based model, frequent words often have long vectors because they accumulate many co-occurrences. Large counts alone can give a high dot product. For example, with a query vector <strong>q</strong> = (1, 0), the candidate <strong>a</strong> = (10, 10) scores 10 and <strong>b</strong> = (1, 0) scores 1, even though <strong>b</strong> points in exactly the same direction as the query.</p>
+<p><strong>Cosine similarity</strong> divides by both vector lengths. For the same example, cosine gives <strong>a</strong> about 0.707 and <strong>b</strong> exactly 1, so <strong>b</strong> ranks higher.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo form="prefix" stretchy="false">(</mo><mi mathvariant="bold-italic">𝒂</mi><mo>,</mo><mi mathvariant="bold-italic">𝒃</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi mathvariant="bold-italic">𝒂</mi><mo>⋅</mo><mi mathvariant="bold-italic">𝒃</mi></mrow><mrow><mrow><mo form="prefix" stretchy="true">‖</mo><mi mathvariant="bold-italic">𝒂</mi><mo form="postfix" stretchy="true">‖</mo></mrow><mspace width="0.167em"></mspace><mrow><mo form="prefix" stretchy="true">‖</mo><mi mathvariant="bold-italic">𝒃</mi><mo form="postfix" stretchy="true">‖</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\cos(\mathbf a,\mathbf b)
+= \frac{\mathbf a \cdot \mathbf b}{\lVert\mathbf a\rVert\,\lVert\mathbf b\rVert}</annotation></semantics></math></div>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">s</mi></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi mathvariant="bold-italic">𝒂</mi><mo>,</mo><mi mathvariant="bold-italic">𝒃</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><mrow><mi mathvariant="normal">cos</mi><mo>⁡</mo></mrow><mo form="prefix" stretchy="false">(</mo><mi mathvariant="bold-italic">𝒂</mi><mo>,</mo><mi mathvariant="bold-italic">𝒃</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">d_{\mathrm{cos}}(\mathbf a,\mathbf b) = 1 - \cos(\mathbf a,\mathbf b)</annotation></semantics></math></div>
+<p>A cosine of 1 means the vectors point in the same direction, 0 means they are orthogonal, and −1 means they point in opposite directions. Non-negative count vectors have cosine scores between 0 and 1. Cosine is undefined if either vector has zero length.</p>
+<p><strong>TF-IDF</strong> gives a term more weight when it occurs often in a document but appears in relatively few documents. Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math> be the number of documents and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{DF}(t)</annotation></semantics></math> be the number that contain term <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">F</mi><mtext mathvariant="normal">-</mtext><mi mathvariant="normal">I</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">F</mi></mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{TF\text{-}IDF}(t,d) = \mathrm{TF}(t,d)\,\mathrm{IDF}(t)</annotation></semantics></math></div>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mi>N</mi><mrow><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">F</mi></mrow><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo form="postfix" stretchy="false">)</mo></mrow></mfrac><mo form="postfix" stretchy="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{IDF}(t) = \log\!\left(\frac{N}{\mathrm{DF}(t)}\right)</annotation></semantics></math></div>
+<p>The slides use logarithmic TF. Some papers ask for raw TF or normalised TF, so match the formula and log base specified in the question.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">F</mi></mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><msub><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mn>10</mn></msub><mo form="prefix" stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{TF}_{\mathrm{log}}(t,d) = \log_{10}(1 + C(t,d))</annotation></semantics></math></div>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">F</mi></mrow><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">m</mi></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>t</mi><mo>,</mo><mi>d</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><mo form="prefix" stretchy="false">|</mo><mi>d</mi><mo form="postfix" stretchy="false">|</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{TF}_{\mathrm{norm}}(t,d) = \frac{C(t,d)}{\lvert d\rvert}</annotation></semantics></math></div>
+<p>For example, if <em>saw</em> appears once in a five-token document and occurs in one of two documents, its normalised TF-IDF using natural logs is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>5</mn></mfrac><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mspace width="-0.167em"></mspace><mrow><mo form="prefix" stretchy="true">(</mo><mfrac><mn>2</mn><mn>1</mn></mfrac><mo form="postfix" stretchy="true">)</mo></mrow><mo>≈</mo><mn>0.1386</mn></mrow><annotation encoding="application/x-tex">\frac{1}{5}\ln\!\left(\frac{2}{1}\right) \approx 0.1386</annotation></semantics></math>. A term present in every document gets IDF zero under this unsmoothed formula.</p>
+<h3 id="word2vec">Word2Vec</h3>
+<p><strong>Word2Vec</strong> learns dense, static embeddings from nearby words in a corpus. The text supplies the training targets, which makes the method <strong>self-supervised</strong>. During training, the model updates the vectors to improve its predictions. The learned vectors are the result used in later tasks.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">Model</th>
+<th scope="col">Input and prediction target</th>
+<th scope="col">Example from “we love NLP”, window size 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Skip-gram</strong></td>
+<td>Use the centre word to predict each context word separately. A one-hot centre vector selects its row from the input embedding matrix.</td>
+<td>Train on <em>(love, we)</em> and <em>(love, NLP)</em>.</td>
+</tr>
+<tr>
+<td><strong>CBOW</strong></td>
+<td>Combine the context embeddings, often by averaging, to predict the centre word.</td>
+<td>Average the embeddings of <em>we</em> and <em>NLP</em>, then predict <em>love</em>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>In a full-softmax exercise, compute one logit <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>i</mi></msub><annotation encoding="application/x-tex">u_i</annotation></semantics></math> for each output word. Softmax turns those logits into a distribution over the vocabulary.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mi>i</mi></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>u</mi><mi>i</mi></msub></msup><mrow><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>V</mi></munderover><msup><mi>e</mi><msub><mi>u</mi><mi>j</mi></msub></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">P(w_i) = \frac{e^{u_i}}{\sum_{j=1}^{V} e^{u_j}}</annotation></semantics></math></div>
+<p><strong>Skip-gram with negative sampling (SGNS)</strong> treats each centre–candidate pair as a separate binary example. A real neighbour gets label 1 and a sampled candidate gets label 0. For a centre embedding <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold-italic">𝒘</mi><annotation encoding="application/x-tex">\mathbf w</annotation></semantics></math> and a context embedding <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold-italic">𝒄</mi><annotation encoding="application/x-tex">\mathbf c</annotation></semantics></math>, the dot product <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mo>=</mo><mi mathvariant="bold-italic">𝒄</mi><mo>⋅</mo><mi mathvariant="bold-italic">𝒘</mi></mrow><annotation encoding="application/x-tex">z=\mathbf c\cdot\mathbf w</annotation></semantics></math> is a logit. Sigmoid converts it into a real-pair probability.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext mathvariant="normal">real</mtext><mo>∣</mo><mi mathvariant="bold-italic">𝒘</mi><mo>,</mo><mi mathvariant="bold-italic">𝒄</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><mi>z</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>z</mi></mrow></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">P(\text{real}\mid\mathbf w,\mathbf c) = \sigma(z) = \frac{1}{1+e^{-z}}</annotation></semantics></math></div>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mtext mathvariant="normal">sampled</mtext><mo>∣</mo><mi mathvariant="bold-italic">𝒘</mi><mo>,</mo><mi mathvariant="bold-italic">𝒄</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><mi>−</mi><mi>z</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P(\text{sampled}\mid\mathbf w,\mathbf c) = \sigma(-z)</annotation></semantics></math></div>
+<p>The loss adds the negative log of the correct-label probability for the positive pair and each sampled negative. For one positive logit <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mo>+</mo></msub><annotation encoding="application/x-tex">z_+</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math> negative logits <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>z</mi><mi>i</mi><mo>−</mo></msubsup><annotation encoding="application/x-tex">z_i^-</annotation></semantics></math>:</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mi>−</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>z</mi><mo>+</mo></msub><mo form="postfix" stretchy="false">)</mo><mo>−</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><mi>−</mi><msubsup><mi>z</mi><mi>i</mi><mo>−</mo></msubsup><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">L = -\ln \sigma(z_+) - \sum_{i=1}^{k} \ln \sigma(-z_i^-)</annotation></semantics></math></div>
+<p>For an embedding update, the error on pair <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math> is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo form="postfix" stretchy="false">)</mo><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\sigma(z_i)-y_i</annotation></semantics></math>, where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi>i</mi></msub><annotation encoding="application/x-tex">y_i</annotation></semantics></math> is its label. Sum the error-weighted context rows, then take a gradient step from the old centre vector.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>∇</mi><mi mathvariant="bold-italic">𝒘</mi></msub><mi>L</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mo form="prefix" maxsize="120%" minsize="120%" stretchy="true">(</mo><mi>σ</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>z</mi><mi>i</mi></msub><mo form="postfix" stretchy="false">)</mo><mo>−</mo><msub><mi>y</mi><mi>i</mi></msub><mo form="postfix" maxsize="120%" minsize="120%" stretchy="true">)</mo><mspace width="0.167em"></mspace><msub><mi mathvariant="bold-italic">𝒄</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\nabla_{\mathbf w} L = \sum_i \bigl(\sigma(z_i)-y_i\bigr)\,\mathbf c_i</annotation></semantics></math></div>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold-italic">𝒘</mi><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">w</mi></mrow></msub><mo>=</mo><msub><mi mathvariant="bold-italic">𝒘</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">d</mi></mrow></msub><mo>−</mo><mi>η</mi><msub><mi>∇</mi><mi mathvariant="bold-italic">𝒘</mi></msub><mi>L</mi></mrow><annotation encoding="application/x-tex">\mathbf w_{\mathrm{new}} = \mathbf w_{\mathrm{old}} - \eta\nabla_{\mathbf w}L</annotation></semantics></math></div>
+<p>For a sampled pair with logit 0.32, the model gives it a real-pair probability of about 0.5793. Its label is 0, so the error is +0.5793. Its loss uses the sampled-pair probability, about 0.4207. This distinction matters when working an SGNS update by hand.</p>
+<p><strong>Other uses of embeddings.</strong> GloVe learns from global co-occurrence statistics, with ratios illustrating why <em>solid</em> is more characteristic of <em>ice</em> than of <em>steam</em>. A vector offset such as <em>king − man + woman</em> illustrates analogy retrieval by cosine. A projection such as t-SNE helps visualise neighbourhoods in two dimensions. Learned embeddings can also inherit biases from their training text.</p>
+<p><a href="solutions.html#B1">Work a TF-IDF table</a> · <a href="solutions.html#B5">Compute cosine distance</a> · <a href="solutions.html#D5">Work a skip-gram forward pass</a> · <a href="solutions.html#D1">Work an SGNS update</a></p>
+<p><a href="../CS2%20AND%20CS3%20VECTOR%20SEMANTICS%20AND%20WORD%20EMBEDDINGS.pptx">Module 2 lecture slides, lexical semantics through Word2Vec</a></p>
+<h3 class="instructor-note">Co-occurrence, distance, and embedding bias</h3><p>A symmetric co-occurrence table records neighbours in both directions within each sentence. Cosine compares direction, while Euclidean distance also responds to scale. Bias can enter through the training corpus. Association tests can help identify it, and balanced data can help reduce it.</p><div class="tip"><strong>Instructor clarification, 23 Dec 2026. </strong>Use sigmoid of the same dot product for the forward prediction on both positive and sampled pairs. Subtract the supplied label to get the gradient error. For analogies, minimise distance or maximise cosine similarity. <a href="../Clarifications%20Regarding%20Word%20Embeddings%20%E2%80%93%20Lecture%20PPT%20_%20Taxila.pdf">Read the Taxila clarification</a></div><p><a href="solutions.html#T10">Try the related instructor exercise →</a></p></section><section class="reading" id="m3"><h2>3 · N-gram language models</h2>
+<p>A language model assigns probabilities to sequences by multiplying next-token probabilities. A bigram sees the immediately preceding token. A trigram sees the two preceding tokens. With start and end markers, a bigram for “read a book” multiplies P(read | &lt;s&gt;), P(a | read), P(book | a) and P(&lt;/s&gt; | book).</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">L</mi><mi mathvariant="normal">E</mi></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>w</mi><mo>∣</mo><mi>h</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>h</mi><mo>,</mo><mi>w</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>h</mi><mo form="postfix" stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">P_{\mathrm{MLE}}(w\mid h)=\frac{C(h,w)}{C(h)}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>+</mi><mn>1</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>w</mi><mo>∣</mo><mi>h</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>h</mi><mo>,</mo><mi>w</mi><mo form="postfix" stretchy="false">)</mo><mo>+</mo><mn>1</mn></mrow><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>h</mi><mo form="postfix" stretchy="false">)</mo><mo>+</mo><mi>V</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">P_{+1}(w\mid h)=\frac{C(h,w)+1}{C(h)+V}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">P</mi></mrow><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>w</mi><mi>N</mi></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mroot><mfrac><mn>1</mn><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mn>1</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>w</mi><mi>N</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow></mfrac><mi>N</mi></mroot></mrow><annotation encoding="application/x-tex">\mathrm{PP}(w_1,\ldots,w_N)=\sqrt[N]{\frac{1}{P(w_1,\ldots,w_N)}}</annotation></semantics></math></div>
+<p>The history count measures how often the model had a chance to make this prediction. If “a” appears twice and is never followed by “map”, MLE assigns that bigram zero probability. With a vocabulary of five, add-one assigns it nonzero probability. State how you count sentence boundaries and unknown tokens if the question asks you to construct the vocabulary.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">L</mi><mi mathvariant="normal">E</mi></mrow></msub><mo form="prefix" stretchy="false">(</mo><mtext mathvariant="normal">map</mtext><mo>∣</mo><mtext mathvariant="normal">a</mtext><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mn>0</mn><mn>2</mn></mfrac><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">P_{\mathrm{MLE}}(\text{map}\mid\text{a})=\frac{0}{2}=0</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>+</mi><mn>1</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mtext mathvariant="normal">map</mtext><mo>∣</mo><mtext mathvariant="normal">a</mtext><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mn>0</mn><mo>+</mo><mn>1</mn></mrow><mrow><mn>2</mn><mo>+</mo><mn>5</mn></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mn>7</mn></mfrac></mrow><annotation encoding="application/x-tex">P_{+1}(\text{map}\mid\text{a})=\frac{0+1}{2+5}=\frac{1}{7}</annotation></semantics></math></div>
+<p>Interpolation combines multiple orders with weights that sum to one. Back-off uses a lower-order estimate when the higher-order event is unavailable. Simple back-off exercises may use the lower-order estimate directly. Stupid Backoff applies a fixed factor, commonly 0.4, at each fallback. Its scores need not sum to one. Add-k, discounting, and Kneser–Ney are other approaches to sparse counts.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">p</mi></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>w</mi><mo>∣</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><msub><mi>λ</mi><mn>3</mn></msub><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mi>w</mi><mo>∣</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo><mo>+</mo><msub><mi>λ</mi><mn>2</mn></msub><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mi>w</mi><mo>∣</mo><mi>v</mi><mo form="postfix" stretchy="false">)</mo><mo>+</mo><msub><mi>λ</mi><mn>1</mn></msub><mi>P</mi><mo form="prefix" stretchy="false">(</mo><mi>w</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P_{\mathrm{interp}}(w\mid u,v)=\lambda_3 P(w\mid u,v)+\lambda_2 P(w\mid v)+\lambda_1 P(w)</annotation></semantics></math></div>
+<p><strong>Evaluation.</strong> Compute perplexity on held-out text. N is the number of predicted tokens used in the product. Include an end marker in N if you scored it. Lower perplexity is better on the same test set and tokenisation. Log probabilities let you sum instead of multiplying small values. Extrinsic evaluation measures the impact on an application such as speech recognition.</p>
+<p><a href="solutions.html#C6">Work Laplace and perplexity</a> · <a href="solutions.html#C4">Compare interpolation and back-off</a></p>
+<h3 class="instructor-note">Back-off scores and model evaluation</h3><p>Stupid Backoff multiplies by 0.4 each time it drops to a shorter context in the instructor exercises. Its scores can sum to more than 1, so use them for ranking. Compare perplexities on the same test text, vocabulary and tokenisation. Word error rate (WER) measures downstream speech-recognition errors, and test-set leakage can make measured perplexity look artificially low.</p><p><a href="solutions.html#T23">Try the related instructor exercise →</a></p></section><section class="reading" id="m4"><h2>4 · Neural networks and neural language models</h2>
+<p>A dense layer computes a weighted sum and bias, then applies a function. ReLU is max(0,z). Sigmoid maps to (0,1). Tanh maps to (−1,1). A hidden nonlinear activation lets the network represent patterns like XOR that a single linear boundary cannot separate. Softmax converts a vector of logits into one distribution.</p>
+<p>For next-word prediction, concatenate n context embeddings of width d into one vector of length n·d. The hidden layer has H units, and the output has V logits, one per vocabulary word.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">𝒉</mi><mo>=</mo><mi>g</mi><mo form="prefix" stretchy="false">(</mo><mi>W</mi><mi mathvariant="bold-italic">𝒙</mi><mo>+</mo><mi mathvariant="bold-italic">𝒃</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathbf h=g(W\mathbf x+\mathbf b)</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">𝒛</mi><mo>=</mo><mi>U</mi><mi mathvariant="bold-italic">𝒉</mi><mo>+</mo><mi mathvariant="bold-italic">𝒄</mi></mrow><annotation encoding="application/x-tex">\mathbf z=U\mathbf h+\mathbf c</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mi>i</mi></msub><mo>∣</mo><mtext mathvariant="normal">context</mtext><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><msup><mi>e</mi><msub><mi>z</mi><mi>i</mi></msub></msup><mrow><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>V</mi></munderover><msup><mi>e</mi><msub><mi>z</mi><mi>j</mi></msub></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">P(w_i\mid\text{context})=\frac{e^{z_i}}{\sum_{j=1}^{V} e^{z_j}}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>∈</mo><msup><mi mathvariant="double-struck">ℝ</mi><mrow><mi>H</mi><mo>×</mo><mo form="prefix" stretchy="false">(</mo><mi>n</mi><mi>d</mi><mo form="postfix" stretchy="false">)</mo></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>U</mi><mo>∈</mo><msup><mi mathvariant="double-struck">ℝ</mi><mrow><mi>V</mi><mo>×</mo><mi>H</mi></mrow></msup></mrow><annotation encoding="application/x-tex">W\in\mathbb R^{H\times(nd)},\qquad U\in\mathbb R^{V\times H}</annotation></semantics></math></div>
+<p>With two previous words, d = 3 and H = 4, the input length is 6 and W is 4 × 6. If there are five output words, U is 5 × 4. Each row of U produces a logit for one candidate. Softmax preserves the ranking, so the largest logit also gives the largest probability. For document sentiment, pooling all word vectors can give a fixed-length input. Concatenation for next-word prediction preserves the order of the fixed context.</p>
+<p>During training, use the previous words as the input and the observed next word as the target. Run the network, compute the loss for the true word, then backpropagate to update the weights. Similar embeddings help the model share evidence across contexts. The feed-forward window limits how far back it can look.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi><mo>=</mo><mi>−</mi><mrow><mi mathvariant="normal">ln</mi><mo>⁡</mo></mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mrow><mi mathvariant="normal">g</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">d</mi></mrow></msub><mo>∣</mo><mtext mathvariant="normal">context</mtext><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">L=-\ln P(w_{\mathrm{gold}}\mid\text{context})</annotation></semantics></math></div>
+<p><a href="solutions.html#F1">Design both network types</a> · <a href="solutions.html#F2">Calculate softmax outputs</a></p>
+<h3 class="instructor-note">Counting neural model parameters</h3><p>Count each weight matrix and bias separately. With vocabulary V, embedding dimension d, context length n and hidden width H, a feed-forward model has V·d embedding entries, H·n·d hidden weights, H hidden biases, V·H output weights and V output biases. A skip-gram model with separate target and context tables has 2·V·d entries.</p><p><a href="solutions.html#T18">Try the related instructor exercise →</a></p></section><section class="reading" id="m5"><h2>5 · LLMs and prompt engineering</h2>
+<p>A pretrained language model can perform tasks described in a prompt. A clear prompt gives the task, relevant context, and desired output format. Fine-tuning is a training step that changes model parameters. Prompting supplies instructions or examples at inference.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">Technique</th>
+<th scope="col">What you provide</th>
+<th scope="col">Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zero-shot</td>
+<td>An instruction with no demonstrations</td>
+<td>“Tag every token using Penn Treebank labels.”</td>
+</tr>
+<tr>
+<td>One- or few-shot</td>
+<td>One or several complete examples</td>
+<td>“I/PRP run/VBP. Now tag ‘They swim’.”</td>
+</tr>
+<tr>
+<td>Chain-of-thought prompting</td>
+<td>A request or example for intermediate work</td>
+<td>Show the formula and substitution before the speed.</td>
+</tr>
+<tr>
+<td>Generated knowledge prompting</td>
+<td>Ask for task-relevant facts, then include them in the answer prompt</td>
+<td>Generate advice on identifying a modal and use it to tag <em>can</em>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A worked demonstration can make the expected output format clear. Its usefulness depends on how well the example matches the task. In an exam answer, describe what you put in the prompt and give a reason for the choice. For example, include a tagged sentence when the output needs to follow a specific tagset and token format.</p>
+<p><a href="solutions.html#G1">Work a prompting question</a> · <a href="solutions.html#G4">Practise generated knowledge prompting</a></p>
+<h3 class="instructor-note">Transfer learning and prompting</h3><p>In the instructor examples, transductive transfer keeps the same task and uses an unlabelled target domain. Inductive transfer uses labelled target data for the target task. For example, moving a movie-review classifier to unlabelled electronics reviews is domain adaptation, while fine-tuning a pretrained model on labelled legal questions is inductive transfer. One-shot prompting gives exactly one worked example.</p><p><a href="solutions.html#T20">Try the related instructor exercise →</a></p></section><section class="reading" id="m6"><h2>6 · POS tagging and HMMs</h2>
+<p>POS tagging assigns one word-class label per token. In “I will <strong>book</strong> the table”, a modal precedes a base verb (VB). In “I read the <strong>book</strong>”, the determiner introduces a noun phrase (NN). That distinction can help downstream translation and parsing.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%"/>
+<col style="width: 50%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">Group</th>
+<th scope="col">Common Penn Treebank tags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nouns</td>
+<td>NN singular or mass, NNS plural, NNP proper singular, NNPS proper plural</td>
+</tr>
+<tr>
+<td>Verbs</td>
+<td>VB base, VBD past, VBG -ing, VBN past participle, VBP non-3rd-singular present, VBZ 3rd-singular present, MD modal</td>
+</tr>
+<tr>
+<td>Modifiers</td>
+<td>JJ adjective, JJR comparative, JJS superlative, RB adverb, RBR comparative, RBS superlative</td>
+</tr>
+<tr>
+<td>Function words</td>
+<td>DT determiner, IN preposition or subordinating conjunction, TO <em>to</em>, CC coordinating conjunction, PRP pronoun, PRP$ possessive pronoun, WP$ possessive wh-word</td>
+</tr>
+<tr>
+<td>Other</td>
+<td>CD numeral, POS possessive ending, punctuation tags</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nouns, verbs, adjectives and adverbs are open classes. Function words such as determiners and pronouns are mostly closed classes.</p>
+<p>An HMM is a Markov chain over <strong>hidden tags</strong> that emit <strong>observed words</strong>. In a first-order HMM the previous tag predicts the next tag, and the current tag predicts its word. The whole sequence is scored by multiplying the start, transition and emission factors.</p>
+<div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>π</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mn>1</mn></msub><mo>=</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\pi(j)=P(t_1=j)</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mi>k</mi></msub><mo>=</mo><mi>j</mi><mo>∣</mo><msub><mi>t</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>i</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo form="postfix" stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">A(i,j)=P(t_k=j\mid t_{k-1}=i)=\frac{C(i,j)}{C(i)}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo>,</mo><mi>w</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mi>k</mi></msub><mo>=</mo><mi>w</mi><mo>∣</mo><msub><mi>t</mi><mi>k</mi></msub><mo>=</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo>,</mo><mi>w</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><mi>C</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">B(j,w)=P(w_k=w\mid t_k=j)=\frac{C(j,w)}{C(j)}</annotation></semantics></math></div><p>Multiply the start and first emission scores, then multiply a transition and an emission for every remaining position.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo>,</mo><msub><mi>t</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>π</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mn>1</mn></msub><mo>,</mo><msub><mi>w</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo><munderover><mo>∏</mo><mrow><mi>k</mi><mo>=</mo><mn>2</mn></mrow><mi>T</mi></munderover><mi>A</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>t</mi><mi>k</mi></msub><mo form="postfix" stretchy="false">)</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>t</mi><mi>k</mi></msub><mo>,</mo><msub><mi>w</mi><mi>k</mi></msub><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P(w_{1:T},t_{1:T})=\pi(t_1) B(t_1,w_1)\prod_{k=2}^{T} A(t_{k-1},t_k)B(t_k,w_k)</annotation></semantics></math></div>
+<p>For a fixed observation sequence, the best posterior tag sequence also maximises the joint word-and-tag probability, because the probability of the observed words is constant across paths. If a problem gives an explicit STOP transition, use it at termination. Smoothing or an unknown-word class can help with words absent from training.</p>
+<p><a href="solutions.html#H3">Disambiguate a single word</a> · <a href="solutions.html#J5">Estimate transition and emission scores</a></p>
+</section><section class="reading" id="m7"><h2>7 · Forward, Viterbi, MEMMs and neural tagging</h2>
+<h3 id="one-trellis-two-questions">One trellis, two questions</h3>
+<p>Let t be the word position, i the previous tag, and j the current tag. Initialise both methods with the start probability times the first emission. At each later word, compare the incoming scores from all previous tags.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>1</mn></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><msub><mi>δ</mi><mn>1</mn></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>π</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo>,</mo><msub><mi>w</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\alpha_1(j)=\delta_1(j)=\pi(j)B(j,w_1)</annotation></semantics></math></div>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr>
+<th scope="col">What the question asks</th>
+<th scope="col">Operation at each cell</th>
+<th scope="col">What to do at the end</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Forward</strong> · How likely are these observations?</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>t</mi></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo>,</mo><msub><mi>w</mi><mi>t</mi></msub><mo form="postfix" stretchy="false">)</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>α</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo form="postfix" stretchy="false">)</mo><mi>A</mi><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\alpha_t(j)=B(j,w_t)\sum_i \alpha_{t-1}(i)A(i,j)</annotation></semantics></math></td>
+<td>Sum the final column. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>α</mi><mi>T</mi></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P(w_{1:T})=\sum_j \alpha_T(j)</annotation></semantics></math></td>
+</tr>
+<tr>
+<td><strong>Viterbi</strong> · Which full tag path is most likely?</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mi>t</mi></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mi>B</mi><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo>,</mo><msub><mi>w</mi><mi>t</mi></msub><mo form="postfix" stretchy="false">)</mo><munder><mi mathvariant="normal">max</mi><mi>i</mi></munder><mo form="prefix" maxsize="120%" minsize="120%" stretchy="true">[</mo><msub><mi>δ</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo form="postfix" stretchy="false">)</mo><mi>A</mi><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo><mo form="postfix" maxsize="120%" minsize="120%" stretchy="true">]</mo></mrow><annotation encoding="application/x-tex">\delta_t(j)=B(j,w_t)\max_i \bigl[\delta_{t-1}(i)A(i,j)\bigr]</annotation></semantics></math></td>
+<td>Keep the best final score and follow its backpointers. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">t</mi><mspace width="0.222em"></mspace><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi><mspace width="0.222em"></mspace><mi mathvariant="normal">s</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi></mrow><mo>=</mo><munder><mi mathvariant="normal">max</mi><mi>j</mi></munder><msub><mi>δ</mi><mi>T</mi></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{Best\ path\ score}=\max_j \delta_T(j)</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table></div>
+<p>For observations X Y, the first scores are 0.36 for S₁ and 0.16 for S₂. The transitions into S₁ are 0.7 and 0.6, and its Y emission is 0.3. Compare the second-column S₁ cell under both algorithms. Forward adds both incoming contributions, while Viterbi keeps the stronger contribution and points back to S₁.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mn>2</mn></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>S</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mo form="prefix" stretchy="false">(</mo><mn>0.36</mn><mo>×</mo><mn>0.7</mn><mo>+</mo><mn>0.16</mn><mo>×</mo><mn>0.6</mn><mo form="postfix" stretchy="false">)</mo><mo>×</mo><mn>0.3</mn><mo>=</mo><mn>0.1044</mn></mrow><annotation encoding="application/x-tex">\alpha_2(S_1)=(0.36\times0.7+0.16\times0.6)\times0.3=0.1044</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mn>2</mn></msub><mo form="prefix" stretchy="false">(</mo><msub><mi>S</mi><mn>1</mn></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mo form="prefix" stretchy="false">(</mo><mn>0.36</mn><mo>×</mo><mn>0.7</mn><mo>,</mo><mn>0.16</mn><mo>×</mo><mn>0.6</mn><mo form="postfix" stretchy="false">)</mo><mo>×</mo><mn>0.3</mn><mo>=</mo><mn>0.0756</mn></mrow><annotation encoding="application/x-tex">\delta_2(S_1)=\max(0.36\times0.7,0.16\times0.6)\times0.3=0.0756</annotation></semantics></math></div>
+<p>Filtering divides a forward cell by the sum of its column to obtain the state probability given the observations so far. To predict the next state before seeing its observation, weight each outgoing transition by the filtered probability of its source state. If the exercise includes STOP transitions, apply them before the final sum or maximum.</p><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mi>t</mi></msub><mo>=</mo><mi>j</mi><mo>∣</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>t</mi></mrow></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi>α</mi><mi>t</mi></msub><mo form="prefix" stretchy="false">(</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>α</mi><mi>t</mi></msub><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo form="postfix" stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">P(X_t=j\mid w_{1:t})=\frac{\alpha_t(j)}{\sum_i\alpha_t(i)}</annotation></semantics></math></div><div class="formula-display"><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi>j</mi><mo>∣</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>t</mi></mrow></msub><mo form="postfix" stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mi>P</mi><mo form="prefix" stretchy="false">(</mo><msub><mi>X</mi><mi>t</mi></msub><mo>=</mo><mi>i</mi><mo>∣</mo><msub><mi>w</mi><mrow><mn>1</mn><mo>:</mo><mi>t</mi></mrow></msub><mo form="postfix" stretchy="false">)</mo><mi>A</mi><mo form="prefix" stretchy="false">(</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo form="postfix" stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P(X_{t+1}=j\mid w_{1:t})=\sum_i P(X_t=i\mid w_{1:t})A(i,j)</annotation></semantics></math></div>
+<h3 id="memms-and-bidirectional-context">MEMMs and bidirectional context</h3>
+<p>A <strong>Maximum Entropy Markov Model</strong> trains a local log-linear classifier for P(current tag | previous tag, observed input). Features can include the current word, suffixes, capitalisation, and surrounding words. A softmax over possible next tags gives local probabilities. Multiply those conditional scores along a path and use Viterbi if a global best path is requested. Local normalisation can cause <strong>label bias</strong>, such as favouring states with few possible exits. An HMM instead uses a separately estimated transition and emission factor.</p>
+<p><strong>Bidirectionality</strong> lets the tagger represent each token using text to its left and right. Compare “They <strong>book</strong> flights” with “The <strong>book</strong> arrived”. A BiLSTM combines left-to-right and right-to-left hidden vectors. A bidirectional Transformer encoder uses surrounding tokens to form contextual vectors. An HMM’s left-to-right factorisation still allows later observations to affect an earlier tag when Viterbi picks a complete path.</p>
+<h3 id="neural-pos-tagging">Neural POS tagging</h3>
+<p>Use word or subword embeddings, then a contextual encoder, then a linear layer and softmax over tags per word. During fine-tuning, align subwords to word-level gold labels and train with cross-entropy. At inference, one simple decoder takes the highest-scoring tag per word. For a fair comparison with an HMM, use the same labelled splits and tagset. Report token accuracy, performance on unseen words, per-tag errors, and speed if relevant.</p>
+<p><a href="solutions.html#L1">Work forward and Viterbi side by side</a> · <a href="solutions.html#H4">Work a full Viterbi trellis</a> · <a href="solutions.html#L3">Practise filtering</a> · <a href="solutions.html#L5">Work an MEMM example</a></p>
+<h3 class="instructor-note">END transitions and local MEMM scores</h3><p>When an HMM provides a transition to END, multiply each final trellis cell by its own END probability before selecting the winner. In an MEMM, sum the active feature weights for each possible current tag, then apply a softmax across those tags for the same previous tag and observation.</p><p><a href="solutions.html#T25">Try the related instructor exercise →</a></p></section>
+<footer><a href="#content">Back to top ↑</a></footer></main></div><script src="assets/app.js"></script></body></html>
+
